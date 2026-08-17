@@ -29,13 +29,9 @@
             </div>
             
             <div class="flex items-center gap-3">
-                <button onclick="openApiModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-700 transition">
-                    <i class="fa-solid fa-gear text-amber-400"></i>
-                    <span>後端 API 連接設定</span>
-                </button>
                 <div id="statusBadge" class="flex items-center gap-2 bg-emerald-950/80 text-emerald-300 border border-emerald-800 px-3 py-1.5 rounded-full text-xs font-medium">
                     <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="statusText">已連線至 Google Sheets</span>
+                    <span id="statusText">系統連線中...</span>
                 </div>
             </div>
         </div>
@@ -209,38 +205,6 @@
 
     </main>
 
-    <!-- 後端 API 連接設定 Modal -->
-    <div id="apiModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-md font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-plug text-amber-500"></i>
-                    後端 API 連線設定 (Google Apps Script)
-                </h3>
-                <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs text-slate-600">
-                <p>請將在 Google Sheets 部署獨立後端檔 <code class="bg-slate-100 text-blue-600 px-1.5 py-0.5 rounded font-mono">Code.gs</code> 所獲得的 <strong>Web App URL</strong> 填寫於下方：</p>
-                <input type="url" id="gasEndpointUrl" placeholder="https://script.google.com/macros/s/AKfycbxxy4m7Qg0UCC4JNLEj12ecdeT9L-T_iAF8Be3NfSDamlMCIrPcJtlNWjvYo2u2XW4TIg/exec" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                <p class="text-[11px] text-slate-400 leading-normal">
-                    * 註：若留空，系統將預設採用「模擬發送模式」，方便您進行前端 UI 排版與功能測試。
-                </p>
-            </div>
-
-            <div class="flex items-center justify-end gap-3 pt-2">
-                <button onclick="closeApiModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
-                    取消
-                </button>
-                <button onclick="saveApiUrl()" class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
-                    儲存設定
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- Toast 通知彈窗 -->
     <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 text-xs">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
@@ -248,18 +212,17 @@
     </div>
 
     <script>
+        // ==========================================
+        // 【永久設定】請在此常數中填入 GAS Web App 部署網址
+        // ==========================================
+        const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxxy4m7Qg0UCC4JNLEj12ecdeT9L-T_iAF8Be3NfSDamlMCIrPcJtlNWjvYo2u2XW4TIg/exec";
+
         let historyData = [];
 
         window.onload = function() {
             // 預設日期為今天
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('applyDate').value = today;
-
-            // 讀取 localStorage 內預存的 API URL
-            const savedUrl = localStorage.getItem('western_3c_gas_url');
-            if (savedUrl) {
-                document.getElementById('gasEndpointUrl').value = savedUrl;
-            }
 
             // 讀取歷史紀錄
             const savedHistory = localStorage.getItem('western_3c_form_history');
@@ -273,32 +236,15 @@
             updateStatusBadge();
         };
 
-        function openApiModal() {
-            document.getElementById('apiModal').classList.remove('hidden');
-        }
-
-        function closeApiModal() {
-            document.getElementById('apiModal').classList.add('hidden');
-        }
-
-        function saveApiUrl() {
-            const url = document.getElementById('gasEndpointUrl').value.trim();
-            localStorage.setItem('western_3c_gas_url', url);
-            updateStatusBadge();
-            closeApiModal();
-            showToast('後端 API 設定已更新', 'success');
-        }
-
         function updateStatusBadge() {
-            const url = document.getElementById('gasEndpointUrl').value.trim();
             const badge = document.getElementById('statusBadge');
             const dot = document.getElementById('statusDot');
             const text = document.getElementById('statusText');
 
-            if (url) {
+            if (DEFAULT_API_URL && DEFAULT_API_URL.trim() !== '') {
                 badge.className = "flex items-center gap-2 bg-emerald-950/80 text-emerald-300 border border-emerald-800 px-3 py-1.5 rounded-full text-xs font-medium";
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-                text.innerText = "已連接獨立後端 API";
+                text.innerText = "已連線至 Google Sheets";
             } else {
                 badge.className = "flex items-center gap-2 bg-amber-950/80 text-amber-300 border border-amber-800 px-3 py-1.5 rounded-full text-xs font-medium";
                 dot.className = "w-2 h-2 rounded-full bg-amber-400";
@@ -336,7 +282,7 @@
                 timestamp: new Date().toLocaleString()
             };
 
-            const gasUrl = localStorage.getItem('western_3c_gas_url') || document.getElementById('gasEndpointUrl').value.trim();
+            const gasUrl = DEFAULT_API_URL.trim();
             let isRealSuccess = false;
 
             if (gasUrl) {
