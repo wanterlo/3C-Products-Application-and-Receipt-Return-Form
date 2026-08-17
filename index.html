@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>威士頓精密工業 - 3C 用品申請領用系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(12px); }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-16">
+
+    <header class="bg-slate-900 text-white shadow-xl sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 bg-blue-600 rounded-xl flex items-center justify-center font-black text-2xl shadow-lg shadow-blue-500/30 tracking-wider">
+                    W
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide">威士頓精密工業股份有限公司</h1>
+                    <p class="text-xs text-blue-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-laptop-code"></i> 3C 用品申請領用系統
+                    </p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="openApiModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-700 transition">
+                    <i class="fa-solid fa-gear text-amber-400"></i>
+                    <span>後端 API 連接設定</span>
+                </button>
+                <div id="statusBadge" class="flex items-center gap-2 bg-emerald-950/80 text-emerald-300 border border-emerald-800 px-3 py-1.5 rounded-full text-xs font-medium">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="statusText">已連線至 Google Sheets</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 mt-8 space-y-8">
+
+        <!-- 申請表單主卡片 -->
+        <section class="bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden">
+            <div class="bg-slate-900/5 px-6 py-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+                        <i class="fa-solid fa-file-signature text-blue-600"></i>
+                        3C 用品申請領用異動單據
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">請確實填寫資料，送出後將自動寫入資料庫並同步 Email 通知至管理者。</p>
+                </div>
+                <span class="text-xs font-mono text-slate-400 bg-white px-2.5 py-1 rounded border border-slate-200 hidden sm:inline-block">Form ID: 1NWlZasI</span>
+            </div>
+
+            <form id="equipmentForm" onsubmit="handleFormSubmit(event)" class="p-6 md:p-8 space-y-6">
+                
+                <!-- 欄位區塊 1: 基本資料 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50/80 p-5 rounded-xl border border-slate-200/80">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            申請日期 <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="applyDate" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white font-medium">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            申請人員 <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="applicant" placeholder="姓名 / 員工編號 / 部門" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            單據類型 <span class="text-rose-500">*</span>
+                        </label>
+                        <select id="docType" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white font-medium">
+                            <option value="">-- 請選擇單據類型 --</option>
+                            <option value="申請單">申請單</option>
+                            <option value="領用單">領用單</option>
+                            <option value="領用退回單">領用退回單</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 欄位區塊 2: 用途類型選擇 -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
+                        用途類型 <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <label class="flex items-center gap-2.5 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-300 transition group">
+                            <input type="radio" name="purpose" value="新增申請" required class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm font-medium text-slate-700 group-hover:text-blue-900">新增申請</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-300 transition group">
+                            <input type="radio" name="purpose" value="故障換新" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm font-medium text-slate-700 group-hover:text-blue-900">故障換新</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-300 transition group">
+                            <input type="radio" name="purpose" value="消耗用品" class="text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm font-medium text-slate-700 group-hover:text-blue-900">消耗用品</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-300 transition group">
+                            <input type="radio" name="purpose" value="其他/專案借用" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm font-medium text-slate-700 group-hover:text-blue-900">其他/專案借用</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 欄位區塊 3: 詳細品項內容 -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            品名資訊 <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="itemName" placeholder="例如：筆記型電腦、無線滑鼠、27吋螢幕..." required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            預交日期
+                        </label>
+                        <input type="date" id="expectedDate" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <div class="w-1/2">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                數量 <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="number" id="quantity" min="1" value="1" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm font-medium">
+                        </div>
+                        <div class="w-1/2">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                單位 <span class="text-rose-500">*</span>
+                            </label>
+                            <select id="unit" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white font-medium">
+                                <option value="個">個</option>
+                                <option value="台">台</option>
+                                <option value="盒">盒</option>
+                                <option value="組">組</option>
+                                <option value="顆">顆</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        申請說明 (請詳細說明申請原因與規格需求) <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea id="description" rows="4" placeholder="請詳細填寫申請原因、設備目前狀況或型號需求..." required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm leading-relaxed"></textarea>
+                </div>
+
+                <!-- 動作按鈕 -->
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="reset" class="px-5 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        重設表單
+                    </button>
+                    <button type="submit" id="submitBtn" class="px-7 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-500/25 transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>送出單據並發送通知</span>
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- 本地單據歷史紀錄 -->
+        <section class="bg-white rounded-2xl shadow-lg border border-slate-200/80 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-md font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-slate-600"></i>
+                        近期提交單據紀錄
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">顯示由本機傳送至後端資料庫的單據歷程</p>
+                </div>
+                <button onclick="clearHistory()" class="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition">
+                    <i class="fa-solid fa-trash-can"></i> 清除歷程
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                            <th class="p-3">單號</th>
+                            <th class="p-3">申請日期</th>
+                            <th class="p-3">申請人員</th>
+                            <th class="p-3">類型</th>
+                            <th class="p-3">用途</th>
+                            <th class="p-3">品名及數量</th>
+                            <th class="p-3">寫入狀態</th>
+                            <th class="p-3">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                        <!-- JS 動態寫入 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 後端 API 連接設定 Modal -->
+    <div id="apiModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-md font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-plug text-amber-500"></i>
+                    後端 API 連線設定 (Google Apps Script)
+                </h3>
+                <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-600">
+                <p>請將在 Google Sheets 部署獨立後端檔 <code class="bg-slate-100 text-blue-600 px-1.5 py-0.5 rounded font-mono">Code.gs</code> 所獲得的 <strong>Web App URL</strong> 填寫於下方：</p>
+                <input type="url" id="gasEndpointUrl" placeholder="https://script.google.com/macros/s/AKfycbxxy4m7Qg0UCC4JNLEj12ecdeT9L-T_iAF8Be3NfSDamlMCIrPcJtlNWjvYo2u2XW4TIg/exec" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                <p class="text-[11px] text-slate-400 leading-normal">
+                    * 註：若留空，系統將預設採用「模擬發送模式」，方便您進行前端 UI 排版與功能測試。
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closeApiModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
+                    取消
+                </button>
+                <button onclick="saveApiUrl()" class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                    儲存設定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知彈窗 -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 text-xs">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMessage">訊息通知</span>
+    </div>
+
+    <script>
+        let historyData = [];
+
+        window.onload = function() {
+            // 預設日期為今天
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('applyDate').value = today;
+
+            // 讀取 localStorage 內預存的 API URL
+            const savedUrl = localStorage.getItem('western_3c_gas_url');
+            if (savedUrl) {
+                document.getElementById('gasEndpointUrl').value = savedUrl;
+            }
+
+            // 讀取歷史紀錄
+            const savedHistory = localStorage.getItem('western_3c_form_history');
+            if (savedHistory) {
+                try {
+                    historyData = JSON.parse(savedHistory);
+                    updateHistoryTable();
+                } catch(e) {}
+            }
+
+            updateStatusBadge();
+        };
+
+        function openApiModal() {
+            document.getElementById('apiModal').classList.remove('hidden');
+        }
+
+        function closeApiModal() {
+            document.getElementById('apiModal').classList.add('hidden');
+        }
+
+        function saveApiUrl() {
+            const url = document.getElementById('gasEndpointUrl').value.trim();
+            localStorage.setItem('western_3c_gas_url', url);
+            updateStatusBadge();
+            closeApiModal();
+            showToast('後端 API 設定已更新', 'success');
+        }
+
+        function updateStatusBadge() {
+            const url = document.getElementById('gasEndpointUrl').value.trim();
+            const badge = document.getElementById('statusBadge');
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            if (url) {
+                badge.className = "flex items-center gap-2 bg-emerald-950/80 text-emerald-300 border border-emerald-800 px-3 py-1.5 rounded-full text-xs font-medium";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+                text.innerText = "已連接獨立後端 API";
+            } else {
+                badge.className = "flex items-center gap-2 bg-amber-950/80 text-amber-300 border border-amber-800 px-3 py-1.5 rounded-full text-xs font-medium";
+                dot.className = "w-2 h-2 rounded-full bg-amber-400";
+                text.innerText = "模擬示範模式";
+            }
+        }
+
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalBtnHtml = submitBtn.innerHTML;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin"></i> 正在傳送至後端...`;
+
+            // 產生單號 W3C-YYYYMMDD-XXX
+            const todayStr = new Date().toISOString().split('T')[0].replace(/-/g, '');
+            const randomNum = Math.floor(100 + Math.random() * 900);
+            const docId = `W3C-${todayStr}-${randomNum}`;
+
+            const purposeSelected = document.querySelector('input[name="purpose"]:checked')?.value || '新增申請';
+
+            const formData = {
+                docId: docId,
+                applyDate: document.getElementById('applyDate').value,
+                applicant: document.getElementById('applicant').value,
+                docType: document.getElementById('docType').value,
+                purpose: purposeSelected,
+                itemName: document.getElementById('itemName').value,
+                expectedDate: document.getElementById('expectedDate').value,
+                quantity: document.getElementById('quantity').value,
+                unit: document.getElementById('unit').value,
+                description: document.getElementById('description').value,
+                timestamp: new Date().toLocaleString()
+            };
+
+            const gasUrl = localStorage.getItem('western_3c_gas_url') || document.getElementById('gasEndpointUrl').value.trim();
+            let isRealSuccess = false;
+
+            if (gasUrl) {
+                try {
+                    const response = await fetch(gasUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const resJson = await response.json();
+                    if (resJson.result === 'success') {
+                        isRealSuccess = true;
+                        showToast(`單據 ${docId} 已成功寫入 Google Sheets 並發送 Email 通知！`, 'success');
+                    } else {
+                        showToast(`寫入回應問題: ${resJson.error || '未知的後端錯誤'}`, 'warning');
+                    }
+                } catch(error) {
+                    console.error("API Fetch error: ", error);
+                    showToast(`API 發送失敗，已先將單據備份至本地紀錄。`, 'error');
+                }
+            } else {
+                await new Promise(r => setTimeout(r, 1000));
+                showToast(`[模擬模式] 單據 ${docId} 已提交，已成功預覽寫入流程`, 'success');
+            }
+
+            formData.status = isRealSuccess ? '已寫入 DB & Email 寄出' : (gasUrl ? '後端發送異常' : '模擬提交');
+            historyData.unshift(formData);
+            localStorage.setItem('western_3c_form_history', JSON.stringify(historyData));
+            updateHistoryTable();
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+            document.getElementById('equipmentForm').reset();
+            document.getElementById('applyDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function updateHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+
+            if (historyData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">目前尚無提交紀錄</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = historyData.map((item) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-3 font-mono font-bold text-blue-600">${item.docId}</td>
+                    <td class="p-3">${item.applyDate}</td>
+                    <td class="p-3 font-medium text-slate-800">${item.applicant}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${item.docType}</span></td>
+                    <td class="p-3">${item.purpose}</td>
+                    <td class="p-3 font-medium">${item.itemName} (${item.quantity} ${item.unit})</td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded text-[11px] ${item.status.includes('寫入') || item.status.includes('模擬') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                            ${item.status}
+                        </span>
+                    </td>
+                    <td class="p-3">
+                        <button onclick="alert('單據 ${item.docId}\\n說明: ${item.description.replace(/\n/g, " ")}')" class="text-blue-600 hover:text-blue-800 font-medium">查看</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function clearHistory() {
+            historyData = [];
+            localStorage.removeItem('western_3c_form_history');
+            updateHistoryTable();
+            showToast("歷史紀錄已清除", "info");
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.innerText = message;
+
+            if (type === 'success') {
+                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-base";
+            } else if (type === 'warning') {
+                toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-base";
+            } else if (type === 'error') {
+                toastIcon.className = "fa-solid fa-circle-xmark text-rose-400 text-base";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-info text-blue-400 text-base";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
